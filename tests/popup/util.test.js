@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeHtml, escapeAttr, safeUrl, timeAgo } from '../../popup/util.js';
+import { escapeHtml, escapeAttr, linkAttrs, timeAgo } from '../../popup/util.js';
 
 describe('escapeHtml', () => {
   test('échappe les 5 caractères dangereux HTML', () => {
@@ -56,13 +56,13 @@ describe('timeAgo', () => {
   });
 });
 
-describe('safeUrl', () => {
+describe('linkAttrs', () => {
   const ok = [
     'https://www.leboncoin.fr/ad/informatique/123',
     'https://leboncoin.fr/ad/informatique/123',
   ];
   for (const url of ok) {
-    test(`laisse passer ${url}`, () => assert.equal(safeUrl(url), url));
+    test(`laisse passer ${url}`, () => assert.equal(linkAttrs(url), `href="${url}" target="_blank" rel="noopener"`));
   }
 
   const refused = [
@@ -80,6 +80,6 @@ describe('safeUrl', () => {
     undefined,
   ];
   for (const url of refused) {
-    test(`remplace ${JSON.stringify(url)} par #`, () => assert.equal(safeUrl(url), '#'));
+    test(`refuse ${JSON.stringify(url)} sans href ni target`, () => assert.equal(linkAttrs(url), ''));
   }
 });

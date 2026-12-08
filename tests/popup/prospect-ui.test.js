@@ -107,7 +107,10 @@ describe('prospect-ui - liens des cartes', () => {
     const list = global.document.getElementById('p-list');
     const cards = list._children.map(c => c.innerHTML).join('\n');
     assert.ok(!cards.includes('javascript:'), cards);
-    assert.ok(cards.includes('href="#"'), cards);
+    assert.ok(!cards.includes('href="#"'), cards);
+    const refusedCard = list._children[0].innerHTML;
+    assert.ok(!refusedCard.includes('target="_blank"'), refusedCard);
+    assert.ok(refusedCard.includes('class="card-title"'), refusedCard);
     assert.ok(cards.includes('href="https://www.leboncoin.fr/ad/services/2"'), cards);
     chromeMock._storage.prospectResultsByProfile = { [PROFILE_ID]: [makeResult(1), makeResult(2)] };
   });

@@ -1,5 +1,5 @@
 import { DEFAULT_REPLY_TEMPLATE, formatReplyTemplate, groupByOwner } from '../prospect.js';
-import { escapeHtml, escapeAttr, safeUrl } from './util.js';
+import { escapeHtml, escapeAttr, linkAttrs } from './util.js';
 
 const p = {
   enabled: document.getElementById('p-enabled'),
@@ -213,7 +213,7 @@ function renderProspects(results, lastRun, seenSet, ignoredSet = new Set()) {
 
     card.innerHTML = `
       <div class="card-top">
-        <a class="card-title" href="${escapeAttr(safeUrl(r.url))}" target="_blank" rel="noopener">${escapeHtml(r.subject)}</a>
+        <a class="card-title" ${linkAttrs(r.url)}>${escapeHtml(r.subject)}</a>
         ${isNew ? '<span class="badge new">NOUV.</span>' : ''}
         ${r.already_contacted ? '<span class="badge contacted" title="Tu as déjà une conversation avec cette annonce">✉ DÉJÀ</span>' : ''}
         <span class="badge score" title="${escapeAttr(r.score_breakdown ? r.score_breakdown.join('\n') : 'Score de pertinence')}">★ ${r.score}</span>
@@ -252,7 +252,7 @@ function renderProspects(results, lastRun, seenSet, ignoredSet = new Set()) {
         row.className = 'subad';
         const subIsNew = !seenSet.has(sub.list_id);
         row.innerHTML = `
-          <a href="${escapeAttr(safeUrl(sub.url))}" target="_blank" rel="noopener">${escapeHtml(sub.subject)}</a>
+          <a ${linkAttrs(sub.url)}>${escapeHtml(sub.subject)}</a>
           ${subIsNew ? '<span class="badge new" style="font-size:9px">NOUV.</span>' : ''}
           <span class="age">${sub.age_days}j</span>
           ${sub.price ? `<span class="price">${sub.price} €</span>` : ''}

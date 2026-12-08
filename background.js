@@ -12,6 +12,7 @@ import { runCycle, listUserAds, checkLoginStatus, fetchAdsViaTab, openReplyForm,
 import { processRawAds, markResultsSeen, markResultsNotified, filterFreshForNotification, buildWebhookPayload, DEFAULT_KEYWORDS, enrichProspectsWithUserCard, DATADOME_BLOCKED, isWithinCooldown } from './prospect.js';
 import { normalizeUserCard } from './my-ads.js';
 import { classifyConversations } from './messaging.js';
+import { isLeboncoinUrl } from './safe-url.js';
 import { postNotificationWebhook, postNotificationEmail } from './notify-webhook.js';
 
 const BUMP_ALARM = 'lbc-weekly-bump';
@@ -505,7 +506,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   const url = pendingNotificationTarget.get(id);
   pendingNotificationTarget.delete(id);
   await chrome.notifications.clear(id);
-  if (url && url.startsWith('https://')) {
+  if (isLeboncoinUrl(url)) {
     chrome.tabs.create({ url });
   } else {
     chrome.tabs.create({ url: chrome.runtime.getURL('popup/popup.html?fullpage=1#prospect') });
