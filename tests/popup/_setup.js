@@ -292,7 +292,12 @@ export function installDOMStub() {
     close: () => {},
     location: { search: '' },
   };
-  global.navigator = { clipboard: { writeText: async () => {} } };
+  // Node >= 21 defines globalThis.navigator as a getter-only property.
+  Object.defineProperty(global, 'navigator', {
+    value: { clipboard: { writeText: async () => {} } },
+    configurable: true,
+    writable: true,
+  });
   global.confirm = () => true;
   global.prompt = () => 'Test';
   global.URL = {
