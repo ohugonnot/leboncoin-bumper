@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeHtml, escapeAttr, timeAgo } from '../../popup/util.js';
+import { escapeHtml, escapeAttr, safeUrl, timeAgo } from '../../popup/util.js';
 
 describe('escapeHtml', () => {
   test('échappe les 5 caractères dangereux HTML', () => {
@@ -54,4 +54,32 @@ describe('timeAgo', () => {
     const d = new Date(Date.now() - 3 * 86400 * 1000);
     assert.equal(timeAgo(d), 'il y a 3 j');
   });
+});
+
+describe('safeUrl', () => {
+  const ok = [
+    'https://www.leboncoin.fr/ad/informatique/123',
+    'https://leboncoin.fr/ad/informatique/123',
+  ];
+  for (const url of ok) {
+    test(`laisse passer ${url}`, () => assert.equal(safeUrl(url), url));
+  }
+
+  const refused = [
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'http://www.leboncoin.fr/ad/1',
+    'https://evil.example/ad/1',
+    'https://www.leboncoin.fr.evil.example/ad/1',
+    'https://www.leboncoin.fr@evil.example/ad/1',
+    '//www.leboncoin.fr/ad/1',
+    '/ad/1',
+    '',
+    null,
+    undefined,
+  ];
+  for (const url of refused) {
+    test(`remplace ${JSON.stringify(url)} par #`, () => assert.equal(safeUrl(url), '#'));
+  }
 });

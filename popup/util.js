@@ -12,3 +12,10 @@ export function timeAgo(date) {
   if (sec < 86400) return `il y a ${Math.round(sec/3600)} h`;
   return `il y a ${Math.round(sec/86400)} j`;
 }
+
+const LBC_URL = /^https:\/\/(www\.)?leboncoin\.fr\//;
+
+// Les URLs viennent de l'API leboncoin : on ne les met dans un href que si elles pointent vraiment vers leboncoin en https.
+export function safeUrl(url) {
+  return typeof url === 'string' && LBC_URL.test(url) ? url : '#';
+}

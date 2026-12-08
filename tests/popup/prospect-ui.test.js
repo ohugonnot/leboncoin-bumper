@@ -97,6 +97,22 @@ describe('prospect-ui - loadProspect', () => {
   });
 });
 
+describe('prospect-ui - liens des cartes', () => {
+  test('une URL non leboncoin venue de l\'API n\'atterrit pas dans le href', async () => {
+    chromeMock._storage.prospectSeenIdsByProfile = { [PROFILE_ID]: [] };
+    chromeMock._storage.prospectResultsByProfile = {
+      [PROFILE_ID]: [{ ...makeResult(1), url: 'javascript:alert(1)' }, makeResult(2, 'Vendeur B')],
+    };
+    await prospectModule.loadProspect();
+    const list = global.document.getElementById('p-list');
+    const cards = list._children.map(c => c.innerHTML).join('\n');
+    assert.ok(!cards.includes('javascript:'), cards);
+    assert.ok(cards.includes('href="#"'), cards);
+    assert.ok(cards.includes('href="https://www.leboncoin.fr/ad/services/2"'), cards);
+    chromeMock._storage.prospectResultsByProfile = { [PROFILE_ID]: [makeResult(1), makeResult(2)] };
+  });
+});
+
 describe('prospect-ui - initProspect + handlers', () => {
   test('initProspect ne lève pas d\'exception', () => {
     assert.doesNotThrow(() => prospectModule.initProspect());
