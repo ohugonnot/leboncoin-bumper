@@ -67,3 +67,26 @@ test('deleteThenRepost clears the saved data after a successful repost and keeps
   await deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => {} });
   assert.deepEqual(store.pendingReposts, { '7': { subject: 'Autre' } });
 }));
+
+test('deleteThenRepost does not fail when clearing the saved data throws after a successful repost', () => withStorage(async () => {
+  const chromeStorage = globalThis.chrome.storage.local;
+  const realSet = chromeStorage.set;
+  chromeStorage.set = async (obj) => {
+    if ('pendingReposts' in obj && !obj.pendingReposts['42']) throw new Error('quota');
+    return realSet(obj);
+  };
+  await deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => {} });
+}));
+
+test('deleteThenRepost rethrows the repost error even when logging it fails', () => withStorage(async () => {
+  const chromeStorage = globalThis.chrome.storage.local;
+  const realSet = chromeStorage.set;
+  chromeStorage.set = async (obj) => {
+    if ('log' in obj) throw new Error('log failed');
+    return realSet(obj);
+  };
+  await assert.rejects(
+    deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => { throw new Error('wizard timeout'); } }),
+    /wizard timeout/,
+  );
+}));

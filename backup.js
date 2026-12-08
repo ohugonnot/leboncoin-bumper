@@ -9,7 +9,7 @@ const EXTENSION_ID = 'leboncoin-bumper';
  * @param {string} [profileName]
  * @returns {{ filename: string, json: string, count: number }}
  */
-export function serializeBackup(listings, profileName) {
+export function serializeBackup(listings, profileName, pendingReposts) {
   const safe = Array.isArray(listings) ? listings : [];
   const now = new Date();
   const datePart = now.toISOString().slice(0, 10); // YYYY-MM-DD
@@ -25,6 +25,7 @@ export function serializeBackup(listings, profileName) {
     count: safe.length,
     listings: safe
   };
+  if (pendingReposts && Object.keys(pendingReposts).length) payload.pendingReposts = pendingReposts;
   return { filename, json: JSON.stringify(payload, null, 2), count: safe.length };
 }
 

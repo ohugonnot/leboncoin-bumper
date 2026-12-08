@@ -396,9 +396,9 @@ function showBackupStatus(msg, isError = false) {
 }
 
 async function handleBackupExport() {
-  const { myListings } = await chrome.storage.local.get('myListings');
+  const { myListings, pendingReposts } = await chrome.storage.local.get(['myListings', 'pendingReposts']);
   const listings = myListings?.listings || [];
-  if (!listings.length) {
+  if (!listings.length && !Object.keys(pendingReposts || {}).length) {
     showBackupStatus('Aucune annonce chargée — clique ⟳ d\'abord.', true);
     return;
   }
@@ -427,7 +427,7 @@ async function handleBackupExport() {
     photoSummary = `${result.encoded} photo${result.encoded !== 1 ? 's' : ''} incluse${result.encoded !== 1 ? 's' : ''}`;
   }
 
-  const { filename, json, count } = serializeBackup(finalListings, myListings?.pseudo || undefined);
+  const { filename, json, count } = serializeBackup(finalListings, myListings?.pseudo || undefined, pendingReposts);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

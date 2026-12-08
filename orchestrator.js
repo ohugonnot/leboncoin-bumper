@@ -1396,17 +1396,19 @@ async function log(message) {
 
 // Ad data is kept in storage.local.pendingReposts[adId] from before the delete until
 // the repost succeeds: if the repost fails, the ad is gone from leboncoin and this
-// is the only copy left.
+// is the only copy left. Photos are only URLs to leboncoin's CDN, which may stop
+// serving them once the ad is deleted. The popup backup export includes this entry.
 export async function deleteThenRepost(adId, data, { remove, repost }) {
   await setPendingRepost(adId, data);
   await remove();
   try {
     await repost();
   } catch (err) {
-    await log(`  ⚠ repost échoué, données de l'annonce ${adId} conservées dans chrome.storage.local.pendingReposts["${adId}"]`);
+    await log(`  ⚠ repost échoué, données de l'annonce ${adId} conservées dans chrome.storage.local.pendingReposts["${adId}"]`).catch(() => {});
     throw err;
   }
-  await setPendingRepost(adId, undefined);
+  // The ad is live: a storage error here must not count it as failed.
+  await setPendingRepost(adId, undefined).catch((err) => console.warn('[lbc-bumper] pendingReposts not cleared', err));
 }
 
 async function setPendingRepost(adId, data) {
