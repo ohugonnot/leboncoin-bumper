@@ -215,3 +215,14 @@ test('fetchAndEncodePhotos: listings sans photos ni thumbnail → inchangé', as
   assert.equal(encoded, 0);
   assert.deepEqual(out[0], { id: '3', title: 'C' });
 });
+
+test('serialize: pendingReposts non vide → inclus dans le JSON', () => {
+  const pending = { '42': { subject: 'Vélo', photos: ['a.jpg'] } };
+  const { json } = serializeBackup(FIXTURES, 'p', pending);
+  assert.deepEqual(JSON.parse(json).pendingReposts, pending);
+});
+
+test('serialize: pendingReposts absent ou vide → clé omise', () => {
+  assert.equal('pendingReposts' in JSON.parse(serializeBackup(FIXTURES).json), false);
+  assert.equal('pendingReposts' in JSON.parse(serializeBackup(FIXTURES, 'p', {}).json), false);
+});
