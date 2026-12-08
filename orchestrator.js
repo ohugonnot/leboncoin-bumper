@@ -73,27 +73,32 @@ export async function runCycle({ trigger }) {
           continue;
         }
 
-        if (skipDelete) {
-          await log('  [skipDelete] delete skipped — testing wizard only. L\'annonce originale reste en ligne, un doublon va être créé.');
-        } else {
-          await chrome.storage.local.set({
-            bumpProgress: { adIndex: i + 1, adTotal: total, adTitle: target.title, phase: 'delete', at: Date.now() }
-          });
-          await deleteListing(tab.id, target.id);
-          await log('  deleted.');
-          // La tab est sur la page de confirmation de suppression. Sans re-naviguer
-          // vers /mes-annonces (état neutre), le wizard de dépôt qui suit hérite
-          // d'un état bizarre et timeout silencieusement au step location.
-          // Bug observé en mai 2026 — fix : navigation explicite + petit sleep.
-          await navigate(tab.id, LISTINGS_URL);
-          await sleep(1500);
-        }
-
-        await chrome.storage.local.set({
-          bumpProgress: { adIndex: i + 1, adTotal: total, adTitle: target.title, phase: 'repost', at: Date.now() }
+        await deleteThenRepost(target.id, data, {
+          remove: async () => {
+            if (skipDelete) {
+              await log('  [skipDelete] delete skipped — testing wizard only. L\'annonce originale reste en ligne, un doublon va être créé.');
+              return;
+            }
+            await chrome.storage.local.set({
+              bumpProgress: { adIndex: i + 1, adTotal: total, adTitle: target.title, phase: 'delete', at: Date.now() }
+            });
+            await deleteListing(tab.id, target.id);
+            await log('  deleted.');
+            // La tab est sur la page de confirmation de suppression. Sans re-naviguer
+            // vers /mes-annonces (état neutre), le wizard de dépôt qui suit hérite
+            // d'un état bizarre et timeout silencieusement au step location.
+            // Bug observé en mai 2026 — fix : navigation explicite + petit sleep.
+            await navigate(tab.id, LISTINGS_URL);
+            await sleep(1500);
+          },
+          repost: async () => {
+            await chrome.storage.local.set({
+              bumpProgress: { adIndex: i + 1, adTotal: total, adTitle: target.title, phase: 'repost', at: Date.now() }
+            });
+            await repostListing(tab.id, data);
+            await log('  reposted (in moderation).');
+          },
         });
-        await repostListing(tab.id, data);
-        await log('  reposted (in moderation).');
         success++;
       } catch (itemErr) {
         failed++;
@@ -1387,4 +1392,26 @@ async function log(message) {
   const { log: existing = [] } = await chrome.storage.local.get('log');
   await chrome.storage.local.set({ log: [...existing, { ts, message }].slice(-200) });
   console.log('[lbc-bumper]', ts, message);
+}
+
+// Ad data is kept in storage.local.pendingReposts[adId] from before the delete until
+// the repost succeeds: if the repost fails, the ad is gone from leboncoin and this
+// is the only copy left.
+export async function deleteThenRepost(adId, data, { remove, repost }) {
+  await setPendingRepost(adId, data);
+  await remove();
+  try {
+    await repost();
+  } catch (err) {
+    await log(`  ⚠ repost échoué, données de l'annonce ${adId} conservées dans chrome.storage.local.pendingReposts["${adId}"]`);
+    throw err;
+  }
+  await setPendingRepost(adId, undefined);
+}
+
+async function setPendingRepost(adId, data) {
+  const { pendingReposts = {} } = await chrome.storage.local.get('pendingReposts');
+  if (data) pendingReposts[adId] = data;
+  else delete pendingReposts[adId];
+  await chrome.storage.local.set({ pendingReposts });
 }
