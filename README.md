@@ -178,10 +178,10 @@ Assure-toi d'être **connecté à leboncoin.fr** dans le même profil de navigat
 
 ## Vie privée
 
-- **Pas de serveur Booster.** Tout vit dans `chrome.storage.local`. Seules exceptions, et seulement si tu les actives : la notification par email passe par [formsubmit.co](https://formsubmit.co), et le webhook envoie vers l'URL que tu as saisie. Dans les deux cas, partent avec la notification : l'id et le nom du profil, le déclencheur, l'heure, puis pour chaque annonce trouvée son id, son titre, son lien, son score, le mot-clé touché, l'âge, le prix, le lieu et le nom du vendeur. Pour l'email, ton adresse part aussi chez formsubmit.co, dans l'URL de la requête et dans son corps.
+- **Pas de serveur Booster.** Tout vit dans `chrome.storage.local`. Seules exceptions, et seulement si tu les actives : la notification par email passe par [formsubmit.co](https://formsubmit.co), et le webhook envoie vers l'URL que tu as saisie. Dans les deux cas, partent avec la notification : l'id et le nom du profil, le déclencheur, l'heure, puis pour chaque annonce trouvée son titre, son lien, son score, le mot-clé touché, l'âge, le prix, le lieu et le nom du vendeur (le webhook ajoute l'id de l'annonce). Pour l'email, ton adresse part aussi chez formsubmit.co, dans l'URL de la requête et dans son corps.
 - **Aucune télémétrie, aucun tracker.** Lis le code, il tient en quelques milliers de lignes.
 - **Aucune API key, aucun compte à créer** côté Booster.
-- Permissions : `storage`, `alarms`, `scripting`, `tabs`, `notifications`, les domaines `leboncoin.fr` (pages, API, images), `formsubmit.co` pour l'email, plus un accès optionnel déclaré pour les webhooks (rien n'est accordé d'office).
+- Permissions : `storage`, `alarms`, `scripting`, `tabs`, `notifications`, les domaines `leboncoin.fr` (pages, API, images, connexion sur `auth.leboncoin.fr`), `formsubmit.co` pour l'email, plus un accès optionnel déclaré pour les webhooks (rien n'est accordé d'office).
 
 ## Tests
 
