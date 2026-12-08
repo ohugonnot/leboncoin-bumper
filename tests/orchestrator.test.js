@@ -90,3 +90,14 @@ test('deleteThenRepost rethrows the repost error even when logging it fails', ()
     /wizard timeout/,
   );
 }));
+
+test('deleteThenRepost does not fail when logging the success throws after a successful repost', () => withStorage(async (store) => {
+  const chromeStorage = globalThis.chrome.storage.local;
+  const realSet = chromeStorage.set;
+  chromeStorage.set = async (obj) => {
+    if ('log' in obj) throw new Error('log failed');
+    return realSet(obj);
+  };
+  await deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => {} });
+  assert.deepEqual(store.pendingReposts, {});
+}));

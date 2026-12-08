@@ -405,15 +405,17 @@ async function handleBackupExport() {
 
   const includePhotos = b.backupIncludePhotos?.checked || false;
   let finalListings = listings;
+  let finalPendingReposts = pendingReposts;
   let photoSummary = '(URLs)';
 
   if (includePhotos) {
-    const total = listings.reduce((n, l) => n + (l.photos?.length || 0) + (l.thumbnail ? 1 : 0), 0);
     showBackupStatus(`⏳ Téléchargement des photos…`);
     b.backupStatus.style.color = 'var(--ink-soft)';
 
     let lastStatusAt = 0;
-    const result = await fetchAndEncodePhotos(listings, fetch, ({ done, total: t }) => {
+    // Pending reposts are encoded too: their ads are already deleted, so the CDN may stop serving their photos.
+    const pendingIds = Object.keys(pendingReposts || {});
+    const result = await fetchAndEncodePhotos([...listings, ...pendingIds.map(id => pendingReposts[id])], fetch, ({ done, total: t }) => {
       const now = Date.now();
       // Throttle DOM updates to ~4/s to avoid jank on large sets.
       if (now - lastStatusAt > 250) {
@@ -423,11 +425,12 @@ async function handleBackupExport() {
       }
     });
 
-    finalListings = result.listings;
+    finalListings = result.listings.slice(0, listings.length);
+    finalPendingReposts = Object.fromEntries(pendingIds.map((id, i) => [id, result.listings[listings.length + i]]));
     photoSummary = `${result.encoded} photo${result.encoded !== 1 ? 's' : ''} incluse${result.encoded !== 1 ? 's' : ''}`;
   }
 
-  const { filename, json, count } = serializeBackup(finalListings, myListings?.pseudo || undefined, pendingReposts);
+  const { filename, json, count } = serializeBackup(finalListings, myListings?.pseudo || undefined, finalPendingReposts);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -436,11 +439,10 @@ async function handleBackupExport() {
   a.click();
   URL.revokeObjectURL(url);
 
-  if (includePhotos) {
-    showBackupStatus(`✓ Sauvegardé : ${count} annonce${count > 1 ? 's' : ''}, ${photoSummary}`);
-  } else {
-    showBackupStatus(`✓ Sauvegardé : ${count} annonce${count > 1 ? 's' : ''} (URLs)`);
-  }
+  const pendingCount = Object.keys(pendingReposts || {}).length;
+  const pendingNote = pendingCount ? `, ${pendingCount} en attente de republication` : '';
+  const photoNote = includePhotos ? `, ${photoSummary}` : ' (URLs)';
+  showBackupStatus(`✓ Sauvegardé : ${count} annonce${count > 1 ? 's' : ''}${pendingNote}${photoNote}`);
 }
 
 async function handleBackupImportFile(file) {

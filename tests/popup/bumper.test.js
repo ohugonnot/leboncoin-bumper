@@ -368,4 +368,54 @@ describe('bumper - initBumper + handlers', () => {
     // settings.enabled doit avoir été mis à true
     assert.equal(global.document.getElementById('b-enabled').checked, true);
   });
+
+  describe('export de sauvegarde avec photos', () => {
+    async function exportWithPhotos(pendingReposts, listings = [{ id: 'ad-1', title: 'T', photos: ['live.jpg'] }]) {
+      chromeMock._storage.settings = BASE_SETTINGS;
+      chromeMock._storage.myListings = { fetchedAt: Date.now(), pseudo: 'p', listings };
+      chromeMock._storage.pendingReposts = pendingReposts;
+      global.document.getElementById('b-backup-include-photos').checked = true;
+
+      const statusEl = global.document.getElementById('b-backup-status');
+      const statuses = [];
+      Object.defineProperty(statusEl, 'textContent', { configurable: true, get: () => statuses.at(-1), set: (v) => { statuses.push(v); } });
+
+      const realFetch = global.fetch;
+      const realSetTimeout = global.setTimeout;
+      const realCreateObjectURL = global.URL.createObjectURL;
+      let exported;
+      global.fetch = async (url) => ({ ok: true, blob: async () => ({ type: 'image/jpeg', arrayBuffer: async () => Buffer.from(`img:${url}`) }) });
+      global.setTimeout = (fn, ms) => { if (ms < 1000) fn(); return 1; };
+      global.URL.createObjectURL = (blob) => { exported = JSON.parse(blob._content); return 'blob:test'; };
+      try {
+        global.document.getElementById('b-backup-export').dispatchEvent({ type: 'click', preventDefault: () => {} });
+        await flushPromises();
+      } finally {
+        global.fetch = realFetch;
+        global.setTimeout = realSetTimeout;
+        global.URL.createObjectURL = realCreateObjectURL;
+        delete statusEl.textContent;
+      }
+      return { exported, statuses };
+    }
+
+    test('encode aussi les photos des annonces en attente de republication', async () => {
+      const { exported, statuses } = await exportWithPhotos({ '9': { subject: 'Vélo', photos: ['p1.jpg', 'p2.jpg'] } });
+      const b64 = (url) => `data:image/jpeg;base64,${Buffer.from(`img:${url}`).toString('base64')}`;
+      assert.deepEqual(exported.pendingReposts['9'], { subject: 'Vélo', photos: [b64('p1.jpg'), b64('p2.jpg')] });
+      assert.deepEqual(exported.listings[0].photos, [b64('live.jpg')]);
+      assert.ok(statuses.some(s => /Photo \d+ \/ 3/.test(s)), statuses.join(' | '));
+      assert.match(statuses.at(-1), /3 photos incluses/);
+    });
+
+    test('annonce en attente sans photos : exportée telle quelle', async () => {
+      const { exported } = await exportWithPhotos({ '9': { subject: 'Vélo' } });
+      assert.deepEqual(exported.pendingReposts['9'], { subject: 'Vélo' });
+    });
+
+    test('le message mentionne les annonces en attente quand seules elles sont exportées', async () => {
+      const { statuses } = await exportWithPhotos({ '9': { subject: 'Vélo', photos: [] } }, [{ id: 'ad-1', title: 'T' }].slice(1));
+      assert.match(statuses.at(-1), /1 en attente de republication/);
+    });
+  });
 });

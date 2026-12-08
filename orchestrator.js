@@ -96,7 +96,6 @@ export async function runCycle({ trigger }) {
               bumpProgress: { adIndex: i + 1, adTotal: total, adTitle: target.title, phase: 'repost', at: Date.now() }
             });
             await repostListing(tab.id, data);
-            await log('  reposted (in moderation).');
           },
         });
         success++;
@@ -1408,6 +1407,7 @@ export async function deleteThenRepost(adId, data, { remove, repost }) {
     throw err;
   }
   // The ad is live: a storage error here must not count it as failed.
+  await log('  reposted (in moderation).').catch(() => {});
   await setPendingRepost(adId, undefined).catch((err) => console.warn('[lbc-bumper] pendingReposts not cleared', err));
 }
 
