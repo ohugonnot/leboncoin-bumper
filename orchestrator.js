@@ -843,7 +843,7 @@ async function deleteListing(tabId, adId) {
 }
 
 // catSlug → famille parente cliquable dans le sélecteur de catégories
-function categoryParentFamily(slug) {
+export function categoryParentFamily(slug) {
   const map = {
     accessoires_informatique: 'Électronique', ordinateurs: 'Électronique',
     consoles: 'Électronique', jeux_video: 'Électronique',
@@ -857,6 +857,7 @@ function categoryParentFamily(slug) {
     equipement_moto: 'Véhicules', bateaux: 'Véhicules',
     emploi: 'Emploi', offres_emploi: 'Emploi',
     prestations: 'Services', autres_services: 'Services', services: 'Services',
+    services_evenementiels: 'Services',
     cours_particuliers: 'Services', evenements: 'Services',
     vetements: 'Mode', chaussures: 'Mode', accessoires_bagagerie: 'Mode',
     montres_bijoux: 'Mode',
@@ -871,6 +872,17 @@ function categoryParentFamily(slug) {
     animaux: 'Animaux', accessoires_animaux: 'Animaux',
   };
   return map[slug] || null;
+}
+
+// Runs inside the LBC tab (executeScript serializes it): keep it self-contained.
+// Accent- and case-insensitive, because slugs drop accents: "vetements" must find "Vêtements".
+export function clickButtonByLabel(name) {
+  const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const target = norm(name);
+  const buttons = [...document.querySelectorAll('button')];
+  const btn = buttons.find(b => norm(b.textContent) === target);
+  if (btn) { btn.click(); return { ok: true }; }
+  return { ok: false, available: buttons.map(b => b.textContent?.trim()).filter(Boolean) };
 }
 
 // Cliquer un bouton via predicate (closure), 3 tentatives avec backoff exponentiel
@@ -960,9 +972,10 @@ async function repostListing(tabId, data) {
     target: { tabId },
     args: [data.catSlug],
     func: (slug) => {
-      const catSlug = (slug || '').replace(/_/g, ' ').toLowerCase();
+      const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const catSlug = norm((slug || '').replace(/_/g, ' '));
       const radios = [...document.querySelectorAll('input[type="radio"]')];
-      const labels = radios.map(r => (r.closest('label') || r.parentElement)?.textContent?.trim().toLowerCase() || '');
+      const labels = radios.map(r => norm((r.closest('label') || r.parentElement)?.textContent));
       const matchIdx = labels.findIndex(l => l.endsWith(catSlug));
       if (matchIdx >= 0) { radios[matchIdx].click(); return { matched: true, label: labels[matchIdx] }; }
       return { matched: false };
@@ -1007,15 +1020,7 @@ async function repostListing(tabId, data) {
     // Sous-catégorie : "accessoires_informatique" → "Accessoires informatique"
     const humanName = (data.catSlug || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
     const [{ result: subCatResult }] = await chrome.scripting.executeScript({
-      target: { tabId }, args: [humanName],
-      func: (name) => {
-        const btn = [...document.querySelectorAll('button')]
-          .find(b => (b.textContent || '').trim() === name);
-        if (btn) { btn.click(); return { ok: true }; }
-        const available = [...document.querySelectorAll('button')]
-          .map(b => b.textContent?.trim()).filter(Boolean);
-        return { ok: false, available };
-      }
+      target: { tabId }, args: [humanName], func: clickButtonByLabel
     });
     if (!subCatResult.ok) {
       throw new Error(`[wizard] step 1: sous-catégorie "${humanName}" introuvable. Disponibles: ${subCatResult.available?.join(' | ')}`);
