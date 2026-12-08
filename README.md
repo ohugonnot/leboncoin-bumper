@@ -197,7 +197,7 @@ node --test tests/
 
 - **Les CGU de Leboncoin interdisent l'automatisation** (art. 8 — usage de robot, script…). Cette extension peut faire flagger ou suspendre ton compte. Si tu es prudent·e, teste d'abord sur un compte secondaire.
 - Le bumper dépend du DOM de Leboncoin. À chaque redesign, des sélecteurs cassent → ouvre une issue ou envoie une PR.
-- DataDome (anti-bot) tolère un usage modéré dans une vraie session. Ne descends pas le planning sous "chaque heure".
+- **Depuis juillet 2026, l'anti-bot de Leboncoin (DataDome) bloque une partie des utilisateurs** : le journal affiche `datadome blocked` et rien n'est republié ([issue #2](https://github.com/ohugonnot/leboncoin-bumper/issues/2)). Je n'ai pas de solution fiable et je n'en promets pas : selon ton compte et ta connexion, l'extension peut ne plus fonctionner du tout. Ne descends pas le planning sous "chaque heure".
 
 Projet **non affilié à Leboncoin SAS**. Fourni "tel quel" sous licence MIT — voir [LICENSE](LICENSE).
 
@@ -257,4 +257,4 @@ Then `chrome://extensions` → enable Developer mode → "Load unpacked" → sel
 
 Full docs are in French above — codebase, identifiers and inline JSDoc are in English, contributing is language-neutral.
 
-This project automates user actions on a third-party site (leboncoin.fr) against their Terms of Service. Use at your own risk on personal accounts. See [LICENSE](LICENSE).
+This project automates user actions on a third-party site (leboncoin.fr) against their Terms of Service. Use at your own risk on personal accounts. Since July 2026, Leboncoin's anti-bot (DataDome) blocks some users outright (`datadome blocked` in the log, see issue #2), and there is no reliable fix: the extension may not work for you at all. See [LICENSE](LICENSE).
