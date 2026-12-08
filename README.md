@@ -1,5 +1,7 @@
 # Booster Leboncoin
 
+> ⚠️ **Projet en pause depuis décembre 2026.** Depuis juillet, l'anti-bot de Leboncoin (DataDome) bloque une partie des utilisateurs, même depuis un vrai onglet : l'extension peut ne pas fonctionner du tout chez toi. Je ne la maintiens plus pour le moment, sauf si je trouve une parade viable. Détails dans l'[issue #2](https://github.com/ohugonnot/leboncoin-bumper/issues/2).
+
 > **Extension Chrome / Edge / Brave** pour **freelances et auto-entrepreneurs** : **republie automatiquement tes annonces Leboncoin** chaque semaine et **détecte les demandes de prospects** (développement web, WordPress, dépannage, retrogaming, automatisation, IA…) avec scoring de pertinence et **réponse en un clic**.
 >
 > 🇫🇷 *100 % local, sans serveur tiers, sans abonnement. Multi-veilles, filtres avancés (prix, département, livraison, pro/particulier), template de réponse pré-rempli.*
@@ -244,6 +246,8 @@ Si l'extension te fait gagner du temps : ⭐ le repo, ça aide les autres freela
 
 <a id="english"></a>
 ## English
+
+> ⚠️ **Project on hold since December 2026.** Since July, Leboncoin's anti-bot (DataDome) blocks some users even from a real tab: the extension may not work for you at all. Details in [issue #2](https://github.com/ohugonnot/leboncoin-bumper/issues/2).
 
 Chrome MV3 extension for freelancers: auto-bump your Leboncoin listings on a weekly schedule, and watch Leboncoin for tech demands (web dev, WordPress, automation…) with weighted scoring, multi-watchlists, advanced filters and one-click reply.
 
