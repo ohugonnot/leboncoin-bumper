@@ -5,7 +5,7 @@
   "description": "Extension Chrome MV3 — republie automatiquement tes annonces leboncoin et scrute les demandes tech qui matchent ton profil.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.js tests/popup/*.test.js"
   },
   "engines": {
     "node": ">=18"
