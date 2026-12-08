@@ -101,3 +101,10 @@ test('deleteThenRepost does not fail when logging the success throws after a suc
   await deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => {} });
   assert.deepEqual(store.pendingReposts, {});
 }));
+
+// runCycle counted the ad as failed when this log write rejected: the log must live
+// in deleteThenRepost, behind its catch.
+test('deleteThenRepost writes the success log itself', () => withStorage(async (store) => {
+  await deleteThenRepost('42', adData, { remove: async () => {}, repost: async () => {} });
+  assert.ok(JSON.stringify(store.log).includes('reposted (in moderation)'));
+}));
