@@ -846,47 +846,50 @@ async function deleteListing(tabId, adId) {
   await waitForText(tabId, 'a bien été prise en compte', 10000);
 }
 
-// catSlug → famille parente cliquable dans le sélecteur de catégories
+// catSlug → famille parente cliquable dans le sélecteur de catégories. Relevé sur le formulaire de dépôt
+// le 2026-12-09 (tests/fixtures/deposit-categories.json) : le slug d'URL d'une annonce est son libellé
+// sans accents ni ponctuation ("Accessoires & Bagagerie" → accessoires_bagagerie).
 export function categoryParentFamily(slug) {
   const map = {
-    accessoires_informatique: 'Électronique', ordinateurs: 'Électronique',
-    consoles: 'Électronique', jeux_video: 'Électronique',
-    telephones_objets_connectes: 'Électronique', accessoires_telephone: 'Électronique',
-    image_son: 'Électronique', tablettes: 'Électronique',
-    photo_audio_video: 'Électronique', hifi_son: 'Électronique',
-    immobilier_neuf: 'Immobilier', ventes_immobilieres: 'Immobilier',
-    locations: 'Immobilier', colocations: 'Immobilier',
-    voitures: 'Véhicules', motos: 'Véhicules', caravaning: 'Véhicules',
-    utilitaires: 'Véhicules', equipement_auto: 'Véhicules',
-    equipement_moto: 'Véhicules', bateaux: 'Véhicules',
-    emploi: 'Emploi', offres_emploi: 'Emploi',
-    prestations: 'Services', autres_services: 'Services', services: 'Services',
-    services_evenementiels: 'Services',
-    cours_particuliers: 'Services', evenements: 'Services',
-    vetements: 'Mode', chaussures: 'Mode', accessoires_bagagerie: 'Mode',
-    montres_bijoux: 'Mode',
-    jeux_jouets: 'Loisirs', bd_revues: 'Loisirs', sport_plein_air: 'Loisirs',
-    instruments_de_musique: 'Loisirs', art_artisanat: 'Loisirs',
-    livres: 'Loisirs', dvd_films: 'Loisirs', vins_gastronomie: 'Loisirs',
-    vide_grenier: 'Loisirs', collection: 'Loisirs',
-    ameublement: 'Maison & Jardin', electromenager: 'Maison & Jardin',
-    decoration: 'Maison & Jardin', bricolage: 'Maison & Jardin',
-    jardinage: 'Maison & Jardin',
-    equipement_bebe: 'Famille', vetements_bebe: 'Famille', mobilier_enfant: 'Famille',
-    animaux: 'Animaux', accessoires_animaux: 'Animaux',
+    ventes_immobilieres: 'Immobilier', locations: 'Immobilier', colocations: 'Immobilier', bureaux_commerces: 'Immobilier',
+    voitures: 'Véhicules', motos: 'Véhicules', caravaning: 'Véhicules', utilitaires: 'Véhicules', nautisme: 'Véhicules', equipement_auto: 'Véhicules', equipement_moto: 'Véhicules', equipement_caravaning: 'Véhicules', equipement_nautisme: 'Véhicules',
+    tracteurs: 'Matériel professionnel', materiel_agricole: 'Matériel professionnel', btp_chantier_gros_oeuvre: 'Matériel professionnel', poids_lourds: 'Matériel professionnel', manutention_levage: 'Matériel professionnel', equipements_industriels: 'Matériel professionnel', equipements_pour_restaurants_hotels: 'Matériel professionnel', equipements_fournitures_de_bureau: 'Matériel professionnel', equipements_pour_commerces_marches: 'Matériel professionnel', materiel_medical: 'Matériel professionnel',
+    ordinateurs: 'Électronique', accessoires_informatique: 'Électronique', tablettes_liseuses: 'Électronique', photo_audio_video: 'Électronique', telephones_objets_connectes: 'Électronique', accessoires_telephone_objets_connectes: 'Électronique', consoles: 'Électronique', jeux_video: 'Électronique',
+    ameublement: 'Maison & Jardin', papeterie_fournitures_scolaires: 'Maison & Jardin', electromenager: 'Maison & Jardin', arts_de_la_table: 'Maison & Jardin', decoration: 'Maison & Jardin', linge_de_maison: 'Maison & Jardin', bricolage: 'Maison & Jardin', jardin_plantes: 'Maison & Jardin',
+    equipement_bebe: 'Famille', mobilier_enfant: 'Famille', vetements_bebe: 'Famille',
+    vetements: 'Mode', chaussures: 'Mode', accessoires_bagagerie: 'Mode', montres_bijoux: 'Mode',
+    antiquites: 'Loisirs', collection: 'Loisirs', cd_musique: 'Loisirs', dvd_films: 'Loisirs', instruments_de_musique: 'Loisirs', livres: 'Loisirs', modelisme: 'Loisirs', vins_gastronomie: 'Loisirs', jeux_jouets: 'Loisirs', loisirs_creatifs: 'Loisirs', sport_plein_air: 'Loisirs', velos: 'Loisirs', equipements_velos: 'Loisirs',
+    animaux: 'Animaux', accessoires_animaux: 'Animaux', animaux_perdus: 'Animaux',
+    locations_saisonnieres: 'Locations de vacances',
+    offres_d_emploi: 'Emploi',
+    artistes_musiciens: 'Services', baby_sitting: 'Services', billetterie: 'Services', covoiturage: 'Services', cours_particuliers: 'Services', entraide_entre_voisins: 'Services', evenements: 'Services', services_a_la_personne: 'Services', services_aux_animaux: 'Services', services_de_demenagement: 'Services', services_de_reparations_electroniques: 'Services', services_de_jardinerie_bricolage: 'Services', services_evenementiels: 'Services', autres_services: 'Services',
+    autres: 'Divers',
   };
   return map[slug] || null;
 }
 
 // Runs inside the LBC tab (executeScript serializes it): keep it self-contained.
-// Accent- and case-insensitive, because slugs drop accents: "vetements" must find "Vêtements".
-export function clickButtonByLabel(name) {
-  const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-  const target = norm(name);
+// The last match is the subcategory: families come first, and "Animaux" is both.
+export function clickCategoryBySlug(slug) {
+  const slugOf = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const buttons = [...document.querySelectorAll('button')];
-  const btn = buttons.find(b => norm(b.textContent) === target);
+  const btn = buttons.filter(b => slugOf(b.textContent) === slug).pop();
   if (btn) { btn.click(); return { ok: true }; }
   return { ok: false, available: buttons.map(b => b.textContent?.trim()).filter(Boolean) };
+}
+
+// Runs inside the LBC tab, self-contained. A suggestion holds two spans, family then subcategory:
+// compare the subcategory alone, or "accessoires_animaux" would end with "animaux".
+export function pickSuggestedCategory(slug) {
+  const slugOf = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  for (const radio of document.querySelectorAll('input[type="radio"]')) {
+    const container = radio.closest('label') || radio.parentElement;
+    const texts = [...container.querySelectorAll('*')]
+      .filter(e => !e.children.length && e.textContent.trim()).map(e => e.textContent);
+    const sub = texts[texts.length - 1];
+    if (slugOf(sub) === slug) { radio.click(); return { matched: true, label: texts.join(' > ') }; }
+  }
+  return { matched: false };
 }
 
 // Cliquer un bouton via predicate (closure), 3 tentatives avec backoff exponentiel
@@ -973,17 +976,7 @@ async function repostListing(tabId, data) {
   // Tenter les radios de catégories suggérées
   await waitForSelector(tabId, 'input[type="radio"]', 8000).catch(() => {});
   const [{ result: radioPick }] = await chrome.scripting.executeScript({
-    target: { tabId },
-    args: [data.catSlug],
-    func: (slug) => {
-      const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-      const catSlug = norm((slug || '').replace(/_/g, ' '));
-      const radios = [...document.querySelectorAll('input[type="radio"]')];
-      const labels = radios.map(r => norm((r.closest('label') || r.parentElement)?.textContent));
-      const matchIdx = labels.findIndex(l => l.endsWith(catSlug));
-      if (matchIdx >= 0) { radios[matchIdx].click(); return { matched: true, label: labels[matchIdx] }; }
-      return { matched: false };
-    }
+    target: { tabId }, args: [data.catSlug], func: pickSuggestedCategory
   });
 
   if (radioPick.matched) {
@@ -1021,15 +1014,13 @@ async function repostListing(tabId, data) {
     if (!familyClicked) throw new Error(`[wizard] step 1: famille "${family}" introuvable dans la liste`);
     await sleep(1000);
 
-    // Sous-catégorie : "accessoires_informatique" → "Accessoires informatique"
-    const humanName = (data.catSlug || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
     const [{ result: subCatResult }] = await chrome.scripting.executeScript({
-      target: { tabId }, args: [humanName], func: clickButtonByLabel
+      target: { tabId }, args: [data.catSlug], func: clickCategoryBySlug
     });
     if (!subCatResult.ok) {
-      throw new Error(`[wizard] step 1: sous-catégorie "${humanName}" introuvable. Disponibles: ${subCatResult.available?.join(' | ')}`);
+      throw new Error(`[wizard] step 1: sous-catégorie "${data.catSlug}" introuvable. Disponibles: ${subCatResult.available?.join(' | ')}`);
     }
-    await log(`    [wizard] step 1: category selected via fallback family="${family}" sub="${humanName}"`);
+    await log(`    [wizard] step 1: category selected via fallback family="${family}" sub="${data.catSlug}"`);
   }
   await sleep(800);
 

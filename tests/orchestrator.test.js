@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoryParentFamily, clickButtonByLabel, deleteThenRepost } from '../orchestrator.js';
+import { readFileSync } from 'node:fs';
+import { categoryParentFamily, clickCategoryBySlug, pickSuggestedCategory, deleteThenRepost } from '../orchestrator.js';
 
-// Issue #1: these two slugs failed the manual category fallback.
-test('categoryParentFamily knows services_evenementiels', () => {
-  assert.equal(categoryParentFamily('services_evenementiels'), 'Services');
+// Read from the live deposit form on 2026-12-09: family -> { slug of the ad URL: label }.
+const depositCategories = JSON.parse(readFileSync(new URL('./fixtures/deposit-categories.json', import.meta.url)));
+
+// Issue #1: 22 of the old 53 slugs no longer matched any subcategory of the form.
+test('categoryParentFamily knows the family of every subcategory of the deposit form', () => {
+  for (const [family, subs] of Object.entries(depositCategories)) {
+    for (const slug of Object.keys(subs)) assert.equal(categoryParentFamily(slug), family, slug);
+  }
 });
 
 function withButtons(labels, fn) {
@@ -14,16 +20,55 @@ function withButtons(labels, fn) {
   try { return { result: fn(), clicked }; } finally { delete globalThis.document; }
 }
 
-test('clickButtonByLabel ignores accents and case: "Vetements" finds "Vêtements"', () => {
-  const { result, clicked } = withButtons(['Mode', 'Vêtements', 'Chaussures'], () => clickButtonByLabel('Vetements'));
-  assert.deepEqual(result, { ok: true });
-  assert.deepEqual(clicked, ['Vêtements']);
+test('clickCategoryBySlug finds every subcategory of the deposit form from its slug', () => {
+  for (const [family, subs] of Object.entries(depositCategories)) {
+    for (const [slug, label] of Object.entries(subs)) {
+      const { result, clicked } = withButtons([...Object.keys(depositCategories), ...Object.values(subs)], () => clickCategoryBySlug(slug));
+      assert.deepEqual(result, { ok: true }, slug);
+      assert.deepEqual(clicked, [label], `${family} > ${slug}`);
+    }
+  }
 });
 
-test('clickButtonByLabel reports the available labels when nothing matches', () => {
-  const { result, clicked } = withButtons(['Mode', 'Chaussures'], () => clickButtonByLabel('Vetements'));
+test('clickCategoryBySlug picks the subcategory, not the family of the same name', () => {
+  const clicked = [];
+  const buttons = ['family', 'other family', 'subcategory'].map((role, i) => ({
+    textContent: ['Animaux', 'Divers', 'Animaux'][i], click: () => clicked.push(role),
+  }));
+  globalThis.document = { querySelectorAll: () => buttons };
+  try { assert.deepEqual(clickCategoryBySlug('animaux'), { ok: true }); } finally { delete globalThis.document; }
+  assert.deepEqual(clicked, ['subcategory']);
+});
+
+test('clickCategoryBySlug reports the available labels when nothing matches', () => {
+  const { result, clicked } = withButtons(['Mode', 'Chaussures'], () => clickCategoryBySlug('vetements'));
   assert.equal(result.ok, false);
   assert.deepEqual(result.available, ['Mode', 'Chaussures']);
+  assert.deepEqual(clicked, []);
+});
+
+// A suggested category is a radio whose container holds two spans: family, then subcategory.
+function withRadios(pairs, fn) {
+  const clicked = [];
+  const leaf = (text) => ({ children: [], textContent: text });
+  const radios = pairs.map(([family, sub]) => ({
+    closest: () => null,
+    parentElement: { querySelectorAll: () => [leaf(family), leaf(sub)] },
+    click: () => clicked.push(sub),
+  }));
+  globalThis.document = { querySelectorAll: () => radios };
+  try { return { result: fn(), clicked }; } finally { delete globalThis.document; }
+}
+
+test('pickSuggestedCategory matches the subcategory slug exactly', () => {
+  const { result, clicked } = withRadios([['Mode', 'Accessoires & Bagagerie'], ['Mode', 'Vêtements']], () => pickSuggestedCategory('accessoires_bagagerie'));
+  assert.equal(result.matched, true);
+  assert.deepEqual(clicked, ['Accessoires & Bagagerie']);
+});
+
+test('pickSuggestedCategory does not take "Accessoires animaux" for animaux', () => {
+  const { result, clicked } = withRadios([['Animaux', 'Accessoires animaux']], () => pickSuggestedCategory('animaux'));
+  assert.equal(result.matched, false);
   assert.deepEqual(clicked, []);
 });
 

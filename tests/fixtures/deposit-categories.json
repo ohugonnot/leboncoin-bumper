@@ -1,0 +1,107 @@
+{
+  "Immobilier": {
+    "ventes_immobilieres": "Ventes immobilières",
+    "locations": "Locations",
+    "colocations": "Colocations",
+    "bureaux_commerces": "Bureaux & Commerces"
+  },
+  "Véhicules": {
+    "voitures": "Voitures",
+    "motos": "Motos",
+    "caravaning": "Caravaning",
+    "utilitaires": "Utilitaires",
+    "nautisme": "Nautisme",
+    "equipement_auto": "Équipement auto",
+    "equipement_moto": "Équipement moto",
+    "equipement_caravaning": "Équipement caravaning",
+    "equipement_nautisme": "Équipement nautisme"
+  },
+  "Matériel professionnel": {
+    "tracteurs": "Tracteurs",
+    "materiel_agricole": "Matériel agricole",
+    "btp_chantier_gros_oeuvre": "BTP - Chantier gros-oeuvre",
+    "poids_lourds": "Poids lourds",
+    "manutention_levage": "Manutention - Levage",
+    "equipements_industriels": "Équipements industriels",
+    "equipements_pour_restaurants_hotels": "Équipements pour restaurants & hôtels",
+    "equipements_fournitures_de_bureau": "Équipements & Fournitures de bureau",
+    "equipements_pour_commerces_marches": "Équipements pour commerces & marchés",
+    "materiel_medical": "Matériel médical"
+  },
+  "Électronique": {
+    "ordinateurs": "Ordinateurs",
+    "accessoires_informatique": "Accessoires informatique",
+    "tablettes_liseuses": "Tablettes & Liseuses",
+    "photo_audio_video": "Photo, audio & vidéo",
+    "telephones_objets_connectes": "Téléphones & Objets connectés",
+    "accessoires_telephone_objets_connectes": "Accessoires téléphone & Objets connectés",
+    "consoles": "Consoles",
+    "jeux_video": "Jeux vidéo"
+  },
+  "Maison & Jardin": {
+    "ameublement": "Ameublement",
+    "papeterie_fournitures_scolaires": "Papeterie & Fournitures scolaires",
+    "electromenager": "Électroménager",
+    "arts_de_la_table": "Arts de la table",
+    "decoration": "Décoration",
+    "linge_de_maison": "Linge de maison",
+    "bricolage": "Bricolage",
+    "jardin_plantes": "Jardin & Plantes"
+  },
+  "Famille": {
+    "equipement_bebe": "Équipement bébé",
+    "mobilier_enfant": "Mobilier enfant",
+    "vetements_bebe": "Vêtements bébé"
+  },
+  "Mode": {
+    "vetements": "Vêtements",
+    "chaussures": "Chaussures",
+    "accessoires_bagagerie": "Accessoires & Bagagerie",
+    "montres_bijoux": "Montres & Bijoux"
+  },
+  "Loisirs": {
+    "antiquites": "Antiquités",
+    "collection": "Collection",
+    "cd_musique": "CD - Musique",
+    "dvd_films": "DVD - Films",
+    "instruments_de_musique": "Instruments de musique",
+    "livres": "Livres",
+    "modelisme": "Modélisme",
+    "vins_gastronomie": "Vins & Gastronomie",
+    "jeux_jouets": "Jeux & Jouets",
+    "loisirs_creatifs": "Loisirs créatifs",
+    "sport_plein_air": "Sport & Plein air",
+    "velos": "Vélos",
+    "equipements_velos": "Équipements vélos"
+  },
+  "Animaux": {
+    "animaux": "Animaux",
+    "accessoires_animaux": "Accessoires animaux",
+    "animaux_perdus": "Animaux perdus"
+  },
+  "Locations de vacances": {
+    "locations_saisonnieres": "Locations saisonnières"
+  },
+  "Emploi": {
+    "offres_d_emploi": "Offres d'emploi"
+  },
+  "Services": {
+    "artistes_musiciens": "Artistes & Musiciens",
+    "baby_sitting": "Baby-Sitting",
+    "billetterie": "Billetterie",
+    "covoiturage": "Covoiturage",
+    "cours_particuliers": "Cours particuliers",
+    "entraide_entre_voisins": "Entraide entre voisins",
+    "evenements": "Évènements",
+    "services_a_la_personne": "Services à la personne",
+    "services_aux_animaux": "Services aux animaux",
+    "services_de_demenagement": "Services de déménagement",
+    "services_de_reparations_electroniques": "Services de réparations électroniques",
+    "services_de_jardinerie_bricolage": "Services de jardinerie & bricolage",
+    "services_evenementiels": "Services évènementiels",
+    "autres_services": "Autres services"
+  },
+  "Divers": {
+    "autres": "Autres"
+  }
+}
