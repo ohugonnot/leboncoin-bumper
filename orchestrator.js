@@ -905,6 +905,59 @@ async function clickWithRetry(tabId, predicate, { label = 'button' } = {}) {
   throw new Error(`clickWithRetry: "${label}" introuvable après 3 tentatives`);
 }
 
+// Exported for its test: the slug passed to the page functions is where issue #1 lived.
+export async function chooseCategory(tabId, catSlug) {
+  // Tenter les radios de catégories suggérées
+  await waitForSelector(tabId, 'input[type="radio"]', 8000).catch(() => {});
+  const [{ result: radioPick }] = await chrome.scripting.executeScript({
+    target: { tabId }, args: [catSlug], func: pickSuggestedCategory
+  });
+
+  if (radioPick.matched) {
+    await log(`    [wizard] step 1: category matched via radio "${radioPick.label}"`);
+  } else {
+    // Fallback manuel : sélecteur de famille → sous-catégorie
+    await log(`    [wizard] step 1: no radio match for "${catSlug}", fallback manual`);
+    const family = categoryParentFamily(catSlug);
+    if (!family) throw new Error(`[wizard] step 1: famille parente inconnue pour catSlug="${catSlug}"`);
+
+    // Cliquer "Choisissez"
+    await clickWithRetry(tabId, () => {
+      const btn = [...document.querySelectorAll('button')]
+        .find(b => (b.textContent || '').trim() === 'Choisissez');
+      if (btn) { btn.click(); return true; }
+      return false;
+    }, { label: 'Choisissez' });
+    await sleep(1000);
+
+    // Cliquer la famille parente (avec args, incompatible avec clickWithRetry — retry manuel)
+    let familyClicked = false;
+    for (let attempt = 0; attempt < 3 && !familyClicked; attempt++) {
+      if (attempt > 0) await sleep(attempt * 500);
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId }, args: [family],
+        func: (fam) => {
+          const btn = [...document.querySelectorAll('button')]
+            .find(b => (b.textContent || '').trim() === fam);
+          if (btn) { btn.click(); return true; }
+          return false;
+        }
+      });
+      familyClicked = result;
+    }
+    if (!familyClicked) throw new Error(`[wizard] step 1: famille "${family}" introuvable dans la liste`);
+    await sleep(1000);
+
+    const [{ result: subCatResult }] = await chrome.scripting.executeScript({
+      target: { tabId }, args: [catSlug], func: clickCategoryBySlug
+    });
+    if (!subCatResult.ok) {
+      throw new Error(`[wizard] step 1: sous-catégorie "${catSlug}" introuvable. Disponibles: ${subCatResult.available?.join(' | ')}`);
+    }
+    await log(`    [wizard] step 1: category selected via fallback family="${family}" sub="${catSlug}"`);
+  }
+}
+
 async function repostListing(tabId, data) {
   // ── Étape 0 : Reset — LBC garde l'état du wizard entre sessions ──────────
   await navigate(tabId, DEPOSIT_URL);
@@ -973,55 +1026,7 @@ async function repostListing(tabId, data) {
   await fillField(tabId, 'input[name="subject"]', data.subject);
   await sleep(1500); // LBC re-render lent après le fill
 
-  // Tenter les radios de catégories suggérées
-  await waitForSelector(tabId, 'input[type="radio"]', 8000).catch(() => {});
-  const [{ result: radioPick }] = await chrome.scripting.executeScript({
-    target: { tabId }, args: [data.catSlug], func: pickSuggestedCategory
-  });
-
-  if (radioPick.matched) {
-    await log(`    [wizard] step 1: category matched via radio "${radioPick.label}"`);
-  } else {
-    // Fallback manuel : sélecteur de famille → sous-catégorie
-    await log(`    [wizard] step 1: no radio match for "${data.catSlug}", fallback manual`);
-    const family = categoryParentFamily(data.catSlug);
-    if (!family) throw new Error(`[wizard] step 1: famille parente inconnue pour catSlug="${data.catSlug}"`);
-
-    // Cliquer "Choisissez"
-    await clickWithRetry(tabId, () => {
-      const btn = [...document.querySelectorAll('button')]
-        .find(b => (b.textContent || '').trim() === 'Choisissez');
-      if (btn) { btn.click(); return true; }
-      return false;
-    }, { label: 'Choisissez' });
-    await sleep(1000);
-
-    // Cliquer la famille parente (avec args, incompatible avec clickWithRetry — retry manuel)
-    let familyClicked = false;
-    for (let attempt = 0; attempt < 3 && !familyClicked; attempt++) {
-      if (attempt > 0) await sleep(attempt * 500);
-      const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId }, args: [family],
-        func: (fam) => {
-          const btn = [...document.querySelectorAll('button')]
-            .find(b => (b.textContent || '').trim() === fam);
-          if (btn) { btn.click(); return true; }
-          return false;
-        }
-      });
-      familyClicked = result;
-    }
-    if (!familyClicked) throw new Error(`[wizard] step 1: famille "${family}" introuvable dans la liste`);
-    await sleep(1000);
-
-    const [{ result: subCatResult }] = await chrome.scripting.executeScript({
-      target: { tabId }, args: [data.catSlug], func: clickCategoryBySlug
-    });
-    if (!subCatResult.ok) {
-      throw new Error(`[wizard] step 1: sous-catégorie "${data.catSlug}" introuvable. Disponibles: ${subCatResult.available?.join(' | ')}`);
-    }
-    await log(`    [wizard] step 1: category selected via fallback family="${family}" sub="${data.catSlug}"`);
-  }
+  await chooseCategory(tabId, data.catSlug);
   await sleep(800);
 
   // ── Étape 2 : Photos (pas de Continuer entre catégorie et photos) ─────────

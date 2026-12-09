@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { categoryParentFamily, clickCategoryBySlug, pickSuggestedCategory, deleteThenRepost } from '../orchestrator.js';
+import { categoryParentFamily, chooseCategory, clickCategoryBySlug, pickSuggestedCategory, deleteThenRepost } from '../orchestrator.js';
 
 // Read from the live deposit form on 2026-12-09: family -> { slug of the ad URL: label }.
 const depositCategories = JSON.parse(readFileSync(new URL('./fixtures/deposit-categories.json', import.meta.url)));
@@ -15,7 +15,7 @@ test('categoryParentFamily knows the family of every subcategory of the deposit 
 
 function withButtons(labels, fn) {
   const clicked = [];
-  const buttons = labels.map(label => ({ textContent: ` ${label} `, click: () => clicked.push(label) }));
+  const buttons = labels.map((label, i) => ({ textContent: ` ${label} `, click: () => clicked.push(i) }));
   globalThis.document = { querySelectorAll: () => buttons };
   try { return { result: fn(), clicked }; } finally { delete globalThis.document; }
 }
@@ -23,9 +23,10 @@ function withButtons(labels, fn) {
 test('clickCategoryBySlug finds every subcategory of the deposit form from its slug', () => {
   for (const [family, subs] of Object.entries(depositCategories)) {
     for (const [slug, label] of Object.entries(subs)) {
-      const { result, clicked } = withButtons([...Object.keys(depositCategories), ...Object.values(subs)], () => clickCategoryBySlug(slug));
+      const families = Object.keys(depositCategories);
+      const { result, clicked } = withButtons([...families, ...Object.values(subs)], () => clickCategoryBySlug(slug));
       assert.deepEqual(result, { ok: true }, slug);
-      assert.deepEqual(clicked, [label], `${family} > ${slug}`);
+      assert.deepEqual(clicked, [families.length + Object.keys(subs).indexOf(slug)], `${family} > ${slug}`);
     }
   }
 });
@@ -46,6 +47,37 @@ test('clickCategoryBySlug reports the available labels when nothing matches', ()
   assert.deepEqual(result.available, ['Mode', 'Chaussures']);
   assert.deepEqual(clicked, []);
 });
+
+// Records every page function chooseCategory sends, and answers like the deposit form would.
+function withWizardTab(answers, fn) {
+  const calls = [];
+  const store = {};
+  globalThis.chrome = {
+    storage: { local: { get: async (key) => ({ [key]: store[key] }), set: async (obj) => { Object.assign(store, obj); } } },
+    scripting: { executeScript: async ({ func, args }) => {
+      calls.push({ func, args });
+      const answer = answers.get(func);
+      return [{ result: answer === undefined ? true : answer }];
+    } },
+  };
+  return fn(calls).finally(() => { delete globalThis.chrome; });
+}
+
+test('chooseCategory hands the ad slug itself to the suggestion matcher', () => withWizardTab(
+  new Map([[pickSuggestedCategory, { matched: true, label: 'Mode > Accessoires & Bagagerie' }]]),
+  async (calls) => {
+    await chooseCategory(1, 'accessoires_bagagerie');
+    assert.deepEqual(calls.find(c => c.func === pickSuggestedCategory).args, ['accessoires_bagagerie']);
+    assert.equal(calls.some(c => c.func === clickCategoryBySlug), false);
+  }));
+
+test('chooseCategory falls back to family then subcategory, with the ad slug unchanged', () => withWizardTab(
+  new Map([[pickSuggestedCategory, { matched: false }], [clickCategoryBySlug, { ok: true }]]),
+  async (calls) => {
+    await chooseCategory(1, 'dvd_films');
+    assert.deepEqual(calls.find(c => c.func === clickCategoryBySlug).args, ['dvd_films']);
+    assert.ok(calls.some(c => c.args?.[0] === 'Loisirs'), 'family Loisirs clicked');
+  }));
 
 // A suggested category is a radio whose container holds two spans: family, then subcategory.
 function withRadios(pairs, fn) {
